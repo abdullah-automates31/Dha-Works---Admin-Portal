@@ -23,6 +23,11 @@ Guidance for Claude Code (claude.ai/code) in this repository: the **DHA Works ad
 
 Work on a branch and open a pull request into `main`; ask before pushing to `main`. Keep the platform repository's `docs/ADMIN-PORTAL.md` in step when behaviour changes (this repository keeps a copy in `docs/`).
 
+## State (27 Nov 2026)
+
+- 27 Nov: the verification queue's "Waiting" column (and the "Sorted by waiting time" note) is hidden on the Approved and Rejected tabs, because it shows the decision date there (`db0f960`, pushed to `main`; Vercel deploy not yet confirmed). Rule: `showsWaiting` in `src/features/verification/rules.ts`. Tests: 134 pass. "Search everything" was removed earlier (`58e97b5`).
+- Rule: a push to `main` deploys to Vercel. Push only when the owner asks for it in the chat, even after "do everything".
+
 ## State (16 Nov 2026)
 
 - Deployed on Vercel: https://dhaworks-admin-portal.vercel.app (project `dhaworks-admin-portal`, built from `main` of this repository). Settings in Vercel: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` (DEV), `NEXT_PUBLIC_TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY`. A push to `main` deploys. The Turnstile widget lists the hostname `dhaworks-admin-portal.vercel.app`. Add the Vercel URL to the DEV Supabase redirect URLs.

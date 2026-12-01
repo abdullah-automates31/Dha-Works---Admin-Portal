@@ -1209,6 +1209,7 @@ export type Database = {
         Row: {
           account_status: Database["public"]["Enums"]["account_status"]
           avatar_path: string | null
+          closed_at: string | null
           cnic: string | null
           code: string | null
           created_at: string
@@ -1231,6 +1232,7 @@ export type Database = {
         Insert: {
           account_status?: Database["public"]["Enums"]["account_status"]
           avatar_path?: string | null
+          closed_at?: string | null
           cnic?: string | null
           code?: string | null
           created_at?: string
@@ -1253,6 +1255,7 @@ export type Database = {
         Update: {
           account_status?: Database["public"]["Enums"]["account_status"]
           avatar_path?: string | null
+          closed_at?: string | null
           cnic?: string | null
           code?: string | null
           created_at?: string
@@ -2557,6 +2560,11 @@ export type Database = {
         Returns: Json
       }
       admin_dashboard: { Args: { p_range?: string }; Returns: Json }
+      admin_deactivation_check: { Args: { p_request: string }; Returns: Json }
+      admin_deactivation_decide: {
+        Args: { p_decision: string; p_id: string; p_reason?: string }
+        Returns: undefined
+      }
       admin_decide_cancellation: {
         Args: { p_approve: boolean; p_note: string; p_request: string }
         Returns: undefined
@@ -2805,6 +2813,7 @@ export type Database = {
         }
         Returns: undefined
       }
+      admin_user_closure: { Args: { p_profile: string }; Returns: Json }
       admin_user_detail: { Args: { p_profile: string }; Returns: Json }
       admin_users_counts: { Args: never; Returns: Json }
       admin_users_list: {

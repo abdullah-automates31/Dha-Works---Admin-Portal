@@ -1210,6 +1210,7 @@ export type Database = {
           account_status: Database["public"]["Enums"]["account_status"]
           avatar_path: string | null
           cnic: string | null
+          code: string | null
           created_at: string
           date_of_birth: string | null
           email: string | null
@@ -1231,6 +1232,7 @@ export type Database = {
           account_status?: Database["public"]["Enums"]["account_status"]
           avatar_path?: string | null
           cnic?: string | null
+          code?: string | null
           created_at?: string
           date_of_birth?: string | null
           email?: string | null
@@ -1252,6 +1254,7 @@ export type Database = {
           account_status?: Database["public"]["Enums"]["account_status"]
           avatar_path?: string | null
           cnic?: string | null
+          code?: string | null
           created_at?: string
           date_of_birth?: string | null
           email?: string | null
@@ -2668,6 +2671,7 @@ export type Database = {
         Returns: string
       }
       admin_mark_session_verified: { Args: never; Returns: string }
+      admin_person_code: { Args: { p_profile: string }; Returns: string }
       admin_register_totp: { Args: { p_factor: string }; Returns: string }
       admin_remove_staff: {
         Args: { p_profile: string; p_reason: string }

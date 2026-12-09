@@ -2648,6 +2648,14 @@ export type Database = {
         Returns: Json
       }
       admin_helpline_summary: { Args: never; Returns: Json }
+      admin_hq_visit_record: {
+        Args: { p_note: string; p_outcome: string; p_profile: string }
+        Returns: undefined
+      }
+      admin_hq_visit_schedule: {
+        Args: { p_note: string; p_profile: string; p_when: string }
+        Returns: undefined
+      }
       admin_issue_challenge: {
         Args: { p_session: string; p_user: string }
         Returns: string
@@ -2655,6 +2663,19 @@ export type Database = {
       admin_job_detail: { Args: { p_job: string }; Returns: Json }
       admin_job_money: { Args: { p_job: string }; Returns: Json }
       admin_job_schedule: { Args: { p_job: string }; Returns: Json }
+      admin_verification_add_note: {
+        Args: { p_body: string; p_profile: string }
+        Returns: undefined
+      }
+      admin_verification_review_document: {
+        Args: {
+          p_doc: Database["public"]["Enums"]["document_type"]
+          p_note: string
+          p_profile: string
+          p_verdict: string
+        }
+        Returns: undefined
+      }
       admin_worker_live_jobs: { Args: { p_worker: string }; Returns: Json }
       admin_job_replace_worker: {
         Args: { p_job: string; p_reason: string }

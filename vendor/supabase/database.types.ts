@@ -2540,6 +2540,15 @@ export type Database = {
         Args: { p_note: string; p_profile: string }
         Returns: undefined
       }
+      admin_analytics: {
+        Args: { p_range?: string; p_section: string }
+        Returns: Json
+      }
+      admin_analytics_export: {
+        Args: { p_kind: string; p_range?: string }
+        Returns: Json
+      }
+      admin_analytics_monthly: { Args: { p_month: string }; Returns: Json }
       admin_audit_list: {
         Args: {
           p_action?: string

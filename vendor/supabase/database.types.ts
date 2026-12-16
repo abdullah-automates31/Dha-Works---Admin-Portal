@@ -2663,6 +2663,8 @@ export type Database = {
       admin_job_detail: { Args: { p_job: string }; Returns: Json }
       admin_job_money: { Args: { p_job: string }; Returns: Json }
       admin_job_schedule: { Args: { p_job: string }; Returns: Json }
+      admin_nav_counts: { Args: never; Returns: Json }
+      admin_quick_search: { Args: { p_q: string }; Returns: Json }
       admin_verification_add_note: {
         Args: { p_body: string; p_profile: string }
         Returns: undefined

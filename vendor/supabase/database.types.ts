@@ -1117,6 +1117,7 @@ export type Database = {
           id: string
           lane: string
           material_bill_path: string | null
+          open_since: string | null
           phase: number
           posted_at: string | null
           preferred_date: string | null
@@ -1152,6 +1153,7 @@ export type Database = {
           id?: string
           lane: string
           material_bill_path?: string | null
+          open_since?: string | null
           phase: number
           posted_at?: string | null
           preferred_date?: string | null
@@ -1186,6 +1188,7 @@ export type Database = {
           id?: string
           lane?: string
           material_bill_path?: string | null
+          open_since?: string | null
           phase?: number
           posted_at?: string | null
           preferred_date?: string | null
@@ -3037,6 +3040,19 @@ export type Database = {
         }
         Returns: Json
       }
+      admin_dues_pay_account_add: {
+        Args: {
+          p_label: string
+          p_method: string
+          p_number: string
+          p_title: string
+        }
+        Returns: string
+      }
+      admin_dues_pay_account_remove: {
+        Args: { p_account: string }
+        Returns: undefined
+      }
       admin_dues_pay_accounts: {
         Args: Record<PropertyKey, never>
         Returns: Json
@@ -3227,12 +3243,13 @@ export type Database = {
       }
       admin_rules_get: { Args: Record<PropertyKey, never>; Returns: Json }
       admin_rules_save: {
-        Args: { p_group: string; p_values: Json }
+        Args: { p_expected?: Json; p_group: string; p_values: Json }
         Returns: Json
       }
       admin_save_settings:
         | {
             Args: {
+              p_expected?: Json
               p_helpline_customer_enabled: boolean
               p_helpline_number: string
               p_helpline_worker_enabled: boolean

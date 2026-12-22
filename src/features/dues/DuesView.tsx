@@ -9,7 +9,7 @@ import { buildHref, dateTime, lastPage, PAGE_SIZE, pageNumber, phoneText, rupees
 import { decidePaymentAction } from './actions';
 import { ConfirmRejectRow } from './ConfirmRejectRow';
 import { ProofLink, signedProofUrls } from './ProofLink';
-import { methodLabel, parseCounts, parseDuesList, parsePayAccounts, parseTab, payMethodLabel, whenText, type PendingPayment, type Tab } from './parse';
+import { methodLabel, parseCounts, parseDuesList, parsePayAccounts, parseTab, payMethodLabel, queueNote, whenText, type PendingPayment, type Tab } from './parse';
 
 type Params = { tab?: string; q?: string; page?: string };
 
@@ -39,6 +39,7 @@ export async function DuesView({ params }: { params: Params }) {
   const list = parseDuesList(listRes.error ? null : listRes.data);
   // short-lived private links to the payment screenshots on this page (staff only: the bucket is closed to everyone else)
   const proofUrls = await signedProofUrls(supabase, list.pending.map((p) => p.proofPath));
+  const more = queueNote(list.pending.length, list.totals.pending);
   const now = new Date();
   const base = (over: Record<string, string | number | null>) => buildHref('/dues', { tab: tab === 'owing' ? null : tab, q: q || null, ...over });
 
@@ -61,6 +62,7 @@ export async function DuesView({ params }: { params: Params }) {
       {list.pending.length > 0 ? (
         <div className="card col" style={{ gap: 12 }}>
           <h2 className="h2">Payments to check</h2>
+          {more ? <div className="note" role="status"><span>{more} To reach a newer one now, open the worker from the <Link href={base({ tab: 'pending', page: null })} className="b">Payments waiting</Link> list below.</span></div> : null}
           <span className="mut" style={{ fontSize: 13 }}>Compare each transaction ID with your JazzCash, Easypaisa or bank statement, then confirm or reject.</span>
           {list.pending.map((p) => <PendingCard key={p.id} p={p} proofUrl={p.proofPath ? proofUrls[p.proofPath] ?? null : null} />)}
         </div>
@@ -105,7 +107,7 @@ export async function DuesView({ params }: { params: Params }) {
 
       <div className="card col">
         <h2 className="h2">Where workers pay</h2>
-        {payAccounts.length === 0 && !list.payTo ? <span className="mut">Not set yet. Workers see &quot;DHA has not added payment details&quot;.</span> : null}
+        {listRes.error || accountsRes.error ? <span className="mut">The payment details could not be loaded. Reload the page.</span> : payAccounts.length === 0 && !list.payTo ? <span className="mut">Not set yet. Workers see &quot;DHA has not added payment details&quot;.</span> : null}
         {payAccounts.map((a, i) => (
           <div key={`${a.method}-${i}`}>
             <div style={{ fontWeight: 800 }}>{payMethodLabel(a.method)}{a.label ? ` - ${a.label}` : ''}: {a.number}</div>

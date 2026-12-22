@@ -29,10 +29,11 @@ A tested portal change goes straight to `main` (owner, 22 Dec 2026); a push depl
 - A detail loader uses `missingOrThrow` (`lib/status.ts`); a count loader returns null on an error and the list shows "Not loaded" (`failed` on `EmptyRow` / `PagerBar`).
 - A settings form sends the values it showed; a hand-written form uses `useKeepTyped`, and `useKeptNotice` when it can leave the page after a success.
 - A stored document is shown with `DocFile`. A link to a person's jobs uses the person's ID (`features/jobs/filters.ts`), never the name.
+- A menu, tab, filter or page link contains `<LinkPending />`, so a click reacts at once (guard in `lib/phoneLayout.test.ts`); a slow part of a page gets its own `Suspense`.
 
 ## State (22 Dec 2026)
 
-- Live on Vercel: https://dhaworks-admin-portal.vercel.app (project `dhaworks-admin-portal`), built from `main`; portal code at `bcb3431`. The DEV database has the platform migrations up to 0138.
+- Live on Vercel: https://dhaworks-admin-portal.vercel.app (project `dhaworks-admin-portal`), built from `main`; portal code at `e2e780f`. The DEV database has the platform migrations up to 0139.
 - Sign-in with the emailed code works (Brevo IP blocking was switched off on 18 Nov).
 - **This copy deliberately lacks the dues screenshot check** in `features/dues`: apply patches from the platform repository, never copy whole files.
 - There is no `.env` here: a local build needs placeholder `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY`.

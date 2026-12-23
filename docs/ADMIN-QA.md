@@ -1,8 +1,8 @@
-> Copied from the DHA-Works-Platform repository on 15 Nov 2026. That repository holds the database, the worker app and the full security notes; paths such as `apps/admin/`, `scripts/` and `supabase/` below refer to it (here the portal is the repository root).
-
-> **Update 21 Nov 2026 (read this first):** since migration 0060 (owner decision, 18 Nov) the emailed six-digit code is asked **only at sign-in**. There is no step-up code any more: approving or rejecting an applicant, cancelling a job, changing settings and the other sensitive actions need a **verified session** (password plus the sign-in code), not a new code. Lines below that mention a step-up, a 15 minute freshness limit or the new-code page describe the state of 11 to 15 Nov and are kept as history. The open point "approving does not ask for a fresh code" is therefore decided: it does not, by choice, and the portal still audits every such action. The confirm page (/confirm) exists but is not reached.
+> Copy of `docs/ADMIN-QA.md` from the DHA-Works-Platform repository, 23 Dec 2026. That repository holds the database, the worker app and the full security notes; paths such as `apps/admin/`, `scripts/` and `supabase/` below refer to it (here the portal is the repository root). This copy of the portal has no dues screenshot check.
 
 # Admin portal: QA log for the Saturday 14 Nov 2026 handover
+
+> **Update 21 Nov 2026 (read this first):** since migration 0060 (owner decision, 18 Nov) the emailed six-digit code is asked **only at sign-in**. There is no step-up code any more: approving or rejecting an applicant, cancelling a job, changing settings and the other sensitive actions need a **verified session** (password plus the sign-in code), not a new code. Lines below that mention a step-up, a 15 minute freshness limit or the new-code page describe the state of 11 to 15 Nov and are kept as history. The open point "approving does not ask for a fresh code" is therefore decided: it does not, by choice, and the portal still audits every such action. The confirm page (/confirm) exists but is not reached.
 
 Local stack, real browser, fake `[FAKE]` data only. Updated as each pass is done.
 
@@ -10,12 +10,12 @@ Local stack, real browser, fake `[FAKE]` data only. Updated as each pass is done
 
 | Area | Result |
 |---|---|
-| Sign-in: email + password, then a six-digit emailed code; step-up on Approve | Works locally (15 Nov). Not proven on the deployed site: Brevo "Authorised IPs" blocks the email. |
+| Sign-in: email + password, then a six-digit code emailed by `admin-2fa` (local: printed in the function log in dev-log mode); step-up on Approve | Works locally (15 Nov, API drill and pgTAP). **Not proven on the deployed site: Brevo "Authorised IPs" blocks the email (see ADMIN-PORTAL.md).** |
 | All list pages (dashboard, workers, residents, reports, jobs, cancellations, helpline, reviews, users, settings, confirm) | Load, no errors (200). |
 | All detail pages (worker, resident, report, job, user), `/accept-invite` | Load, no errors. |
 | Worker review: tick checklist, Approve | Works. Banner shown, queue counts update. |
 | Document viewer (identity bucket, signed links) | Works when the file exists; a missing file shows "Could not load". Needs real uploads to confirm on hosted DEV. |
-| Attack drill (`scripts/challenge-admin-local.mjs`) | 39 of 39 pass: code limits, lock-out, verified-session rules, sign-out. |
+| Attack drill (`scripts/challenge-admin-session-local.cjs`, replaced the authenticator drill on 18 Nov) | 46 of 46 pass (18 Nov): password only, self-enrolled authenticator, code guessing and limits, codes bound to one session, expiry, forged tokens, sign-out, email sign-up strangers. |
 | `admin:typecheck`, `admin:lint`, `admin:test` (74), `admin:build` | Pass. |
 
 ### Bugs found and fixed
@@ -75,6 +75,16 @@ Open, decision needed: approving or rejecting a worker or resident does not ask 
 
 Lower priority, not done: every detail-page view writes an audit row (duplicates on reload); no timeout on the portal's own database calls; jobs list search has no trigram index (fine below about 50k jobs).
 
+### 30 Nov 2026 audit (no live sign-in; run against the TEST database)
+
+Requested by the owner ("audit the whole E2E admin portal, hunt bugs"). A live browser walkthrough was impossible because sign-in needs the emailed code, so the checks were done at the code and database level.
+
+- **Found and fixed (1):** the job page printed the visit as "start to end" using the hidden placeholder end (start + 1 hour), which the owner's 29 Nov rule forbids. It now shows `date, start` only; a job with only a day says "(the worker proposes the time)" (`apps/admin/src/features/jobs/JobView.tsx`; monorepo `6faaec9`, standalone `11d8462`).
+- **Passed, no findings:** production build (28 pages), typecheck, lint, 151 tests (134 in the standalone repo); all 84 `rpc` calls in `apps/admin/src` match real function names and argument names, none miss a required argument, no `admin_*` function is executable by anon; the 6 direct table or storage reads are all on things an admin can read; no unsafe HTML, no `select('*')`, every mutating action calls `requireAdmin()`, the avatar route validates its path and serves images only, search escapes wildcard characters, all times are Karachi time.
+- **Every `admin_*` function (74) run inside a rolled-back transaction** as a verified admin, a password-only admin, a resident and anon: no SQL-level error as a verified admin; signed-out and residents are refused (only `admin_session_status` and `admin_step_up_status` answer "not_admin"); password-only admins can use only the sign-in functions; the 0052 authenticator functions are closed for everybody.
+- **Not checked:** real clicks, how pages look, the email, Cloudflare and Vercel settings. Owner checklist: sign in, open Dashboard, Workers, Residents, Jobs, Reports, Dues, Settings and look for error banners; search a worker by name and by phone; change a rule in Settings -> Jobs and booking, save, reload; open a job and read the visit line.
+- **Re-run the audit** (scripts in `scripts/audit/`): `function_signatures.sql` dumps every public function and its grants (save the JSON as `sigs.json`, then `node scripts/audit/admin_rpc_signatures.cjs <folder with sigs.json>` from the repo root compares the portal's calls); `admin_functions_smoke.sql` builds a fake admin, resident and worker inside a transaction, calls every `admin_*` function as four kinds of caller and prints only problems. Run both on the TEST project (`supabase db query --linked -f <file>` in `C:/Users/Abdullah Ali/dha-works-testdb`). They live in `scripts/audit/`, outside `supabase/tests`, so the pgTAP runner and CI do not pick them up.
+
 ### Still open
 
 1. **Invite email:** creating an invite does not email the person. The one-time link is shown once on screen and the admin has to send it. Decide with Shariq whether the portal should email it (needs the mail provider).
@@ -87,3 +97,52 @@ Lower priority, not done: every detail-page view writes an audit row (duplicates
 - A mail provider key for `admin-2fa` (rotate the exposed Brevo key first); prove a real email arrives.
 - First sign-in on hosted DEV with a real admin email; repeat the walkthrough there.
 - Confirm documents and voice notes load from real uploads on hosted DEV.
+
+## 20 Nov 2026: Forgot password checks
+
+Database: pgTAP `admin_password_reset` and `admin_reset_skip_code`. Functions: 17 Deno tests. Drill `scripts/challenge-admin-reset-local.cjs --hosted`: 71 checks, all pass (limits, locks, replay, built-in recover and magic links refused, direct password change refused, session kill, bot check, first sign-in after a reset). Live: reset worked on the Vercel site (owner, 20 Nov); Turnstile box checked by clicking forgot and sign-in back and forth.
+
+## 10 and 11 Dec 2026: load test (TEST project, 40,000 fake jobs)
+
+Scripts in `scripts/audit/` (`analytics-load-seed.sql`, `analytics-function-timing.sql`, `analytics-concurrency.cjs`);
+full tables in docs/ANALYTICS.md section 10a. Single admin, database time: job page, person page, lists, search and audit
+log 1 to 31 ms; Dashboard 183 to 233 ms; Jobs and Dues lists about 255 ms; Analytics 20 ms to 1.2 s after migration 0116
+(monthly report 3.4 s before, 0.41 s after). Several admins at once on the smallest free compute: 5 fine, 10 with 3 to 8 s
+pauses 10 of 90 pages hit the 8 s statement limit after 0116 (30 of 90 before), 20 overloaded. Not tested: the portal on
+Vercel under load (the test calls the database API directly from this PC), and any paid compute size.
+
+## 9 Dec 2026: Analytics live check (Chrome, owner's signed-in session, DEV data)
+
+- All 7 sections x 10 periods (70 pages) answered 200 with no error, NaN, undefined or Infinity.
+- Cross-checked against independent SQL on DEV (30 days to 9 Dec): jobs posted 108, completed 25, completion 24/108 =
+  22.2%, fees accrued Rs 410 over 8 jobs, collected Rs 360, 2 payments rejected, Rs 50 outstanding. Breakdowns add up
+  (categories and phases to 108, cohort outcomes to 108, stars to the review count, report kinds and outcomes, staff
+  actions to the total). Monthly report for November = Analytics custom 1 to 30 Nov (125 posted). Dashboard and
+  Analytics agree on completed jobs (0112).
+- Exports (7 used in the hour): all six kinds download with a BOM, `no-store`, no forbidden column and no formula cell.
+  Not tried live: the 11th export in an hour (pgTAP covers it, so the owner was not locked out).
+- Bugs found and fixed the same day: free-text `waive_reason` in the dues export (0114), chart axis 0-50 with ticks
+  13/25/38 (now whole round steps), chart end labels below the plot.
+- Print: simulated at A4 width (print rules applied): sidebar, buttons and month links hidden, table fits, no cell cut.
+  The real print dialog is the owner's check.
+
+## 22 Dec 2026: speed and failure checks
+
+Timed in the owner's signed-in Chrome on the live portal:
+
+| Step | Before | After |
+|---|---|---|
+| Something changes on screen after a click | 260 to 447 ms | 4 to 7 ms |
+| System status with its storage numbers | about 0.6 to 0.7 s | 0.6 to 0.8 s (first try 1.4 s) |
+| Jobs, Dues, Users, Reports, Workers, Dashboard | not timed | 0.56 to 0.67 s, second visit 0.31 to 0.42 s |
+
+- Real clicks in headless Chrome with 300 ms added to every request: Settings tab, filter and menu link react at once, no console errors.
+- All 11 `dw-*` jobs show in System status after 0139 on DEV.
+- **Not looked at:** the "Not loaded" screens in the live portal (seen only against a fake failing database), Crash reports with a real crash from a phone.
+
+## 23 Dec 2026: case page of an unsafe report sent without a call
+
+- **Checked:** both kinds of unsafe report on the case page against a fake database (text read, one screenshot); 294 unit tests, types, lint, production build of the standalone copy; four planted mistakes were caught by the tests.
+- **Found while checking and fixed:** after the first change the page still had two red call buttons, an activity line and a preselected hint that told staff to call. They now agree with the banner.
+- **Live:** standalone `main` `a9dfed1`, deployed on Vercel. **Not seen in a signed-in live portal** (DEV has no such report yet).
+- **Still open:** the note above the Reports list and the sign-in page say in general that unsafe reports are called at once.

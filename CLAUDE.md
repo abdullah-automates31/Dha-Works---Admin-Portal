@@ -28,13 +28,17 @@ A tested portal change goes straight to `main` (owner, 22 Dec 2026); a push depl
 - Reads of people go through the `admin_*` functions, never `from('profiles')`.
 - A detail loader uses `missingOrThrow` (`lib/status.ts`); a count loader returns null on an error and the list shows "Not loaded" (`failed` on `EmptyRow` / `PagerBar`).
 - A settings form sends the values it showed; a hand-written form uses `useKeepTyped`, and `useKeptNotice` when it can leave the page after a success.
+- **An unsafe report sent without a call** ("Alert DHA only" in the customer app) must never tell staff to phone the customer first. The portal recognises it by its sentence (`isQuietAlert` in `src/features/reports/rules.ts`; the sentence is `unsafe_report_alert_only` in the customer app): change both together.
+- Never run `npm audit fix` in the platform repository (it moves the Expo packages); here update one package at a time and run the checks.
 - A stored document is shown with `DocFile`. A link to a person's jobs uses the person's ID (`features/jobs/filters.ts`), never the name.
 - A menu, tab, filter or page link contains `<LinkPending />`, so a click reacts at once (guard in `lib/phoneLayout.test.ts`); a slow part of a page gets its own `Suspense`.
 
-## State (22 Dec 2026)
+## State (23 Dec 2026)
 
-- Live on Vercel: https://dhaworks-admin-portal.vercel.app (project `dhaworks-admin-portal`), built from `main`; portal code at `e2e780f`. The DEV database has the platform migrations up to 0139.
-- Sign-in with the emailed code works (Brevo IP blocking was switched off on 18 Nov).
+- Live on Vercel: https://dhaworks-admin-portal.vercel.app (project `dhaworks-admin-portal`), built from `main`; portal code at `a9dfed1` (only documents after it). The DEV database has the platform migrations up to 0147; the portal needs no change for 0140 to 0147. There is no production database: the live portal shows DEV data (fake).
+- Sign-in with the emailed code works (Brevo IP blocking was switched off on 18 Nov). `ADMIN_SIGNIN_TICKETS` is on in Vercel since 20 Dec; a password sign-in with the database hook on is not confirmed yet.
+- Tests: 275 pass and 2 are skipped here (they read platform files); 294 in the platform copy.
+- Pull requests #1 and #2 of this repository are old and stay open: #1 is the screenshot check, which is off.
 - **This copy deliberately lacks the dues screenshot check** in `features/dues`: apply patches from the platform repository, never copy whole files.
 - There is no `.env` here: a local build needs placeholder `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY`.
 - Full history: `docs/HANDOVER.md` section 0 and `docs/ADMIN-PORTAL.md` in the platform repository.
